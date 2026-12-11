@@ -1,0 +1,12 @@
+[package]
+name = "quantis-core"
+description = "Capture, encoding and receiver discovery for Quantis"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+gstreamer = "0.25.4"
+thiserror = "2.0.21"

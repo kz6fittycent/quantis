@@ -84,7 +84,7 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 | M2 | Miracast | Mirrors to the Samsung TV over Wi-Fi Direct from skyfire's wireless card, on wpa_supplicant and iwd |
 | M3 | Chromecast, simple | Desktop + audio plays on a Chromecast via Default Media Receiver (Chromecast moved to the Samsung TV's HDMI for testing, or checked remotely) |
 | M4 | GUI + present mode | Tray + window, one list of all receivers, one-click present |
-| M5 | Packaging | Snap, .deb, .rpm, built by CI (Sundial pattern) |
+| M5 | Packaging | Strict snap, Flatpak, .deb, .rpm, built by CI (Sundial pattern). **Never classic.** |
 | M6 | MICE | Works against a MICE sink (Windows 11 "Wireless Display" receiver, or a test receiver) |
 | M7 | Cast Streaming | Sub-second latency on Chromecast |
 | M8 | AirPlay spike | Decide go/no-go on AirPlay 2 mirroring |
@@ -113,11 +113,32 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 - **Wi-Fi Direct** depends on the Wi-Fi driver and on NetworkManager's P2P support; concurrent
   station + P2P may not work on every card.
 - **Cast Streaming** is not formally documented; Open Screen is the reference.
-- **Snap confinement:** portal capture works strictly confined; P2P needs the `network-manager`
-  plug, which needs store approval. Classic confinement is the fallback.
+- **Snap confinement:** strict only (see Packaging). The `network-manager` plug for Wi-Fi Direct is
+  not auto-connected: users run `snap connect`, or we ask the store for auto-connect. Check early
+  (M2) that the plug works against the host's deb NetworkManager on Ubuntu desktop.
 - **Trademarks:** Chromecast, Google Cast, Miracast, AirPlay are others' marks. Use them only to
   describe compatibility ("casts to Chromecast devices"), never in the product name or logo.
 - **Name:** ID Quantique sells an unrelated hardware RNG called "Quantis"; different market, noted.
+
+## Packaging
+
+Decision (2026-12-11): **no classic snap.** Classic requests for new apps from new publishers are
+being refused (Sundial's request has been open since 2026-11-22), and Quantis doesn't need it:
+
+| Need | Strict snap | Flatpak |
+|------|-------------|---------|
+| Screen capture | ScreenCast portal (`desktop` plug), auto-connected | portal, no permission needed |
+| Audio capture | `audio-record` plug | `--socket=pulseaudio` |
+| Chromecast, MICE, mDNS | `network`, `network-bind`, auto-connected | `--share=network` |
+| Wi-Fi Direct (Miracast) | `network-manager` plug: manual connect or store auto-connect request | `--system-talk-name=org.freedesktop.NetworkManager` |
+
+GNOME Network Displays already ships sandboxed on Flathub with the same needs, so this is proven.
+Plus plain .deb/.rpm from CI.
+
+**Docker** was considered and rejected: a screen caster needs the desktop's session D-Bus (portal),
+the PipeWire socket and host Wi-Fi control (`--net=host`, `NET_ADMIN`), so the container would get
+nearly the whole host and add no isolation, while making launch and the tray icon awkward for a
+desktop app.
 
 ## UI language
 
@@ -127,5 +148,4 @@ tooltips: "Start casting" / "Stop casting").
 ## Open questions
 
 - Chromecast testing: move the Chromecast to the Samsung TV near skyfire for M3, or keep it where it is and rely on status checks?
-- Snap: strict with `network-manager`, or classic like Sundial?
 - Tagline / icon.
