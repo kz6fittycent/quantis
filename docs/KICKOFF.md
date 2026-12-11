@@ -30,7 +30,7 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 - Receivers, in priority order:
   1. **Miracast** over Wi-Fi Direct (most TVs, incl. Samsung Smart View). First, because the
      test receiver is a Samsung TV in view of skyfire.
-  2. **Chromecast** / Google Cast devices (LAN). No test device yet.
+  2. **Chromecast** / Google Cast devices (LAN). Test device: a Chromecast on a TV upstairs/far away.
   3. **MICE** (Miracast over Infrastructure, TCP 7250): Windows-style meeting-room displays.
   4. **AirPlay 2** screen mirroring (research spike first, see Risks).
   5. **DLNA/UPnP** renderers (URL playback, high latency, last).
@@ -82,7 +82,7 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 | M0 | Scaffold | Cargo workspace, CI (build, clippy, tests, Grype), README, GPL-3.0 |
 | M1 | Capture | `quantis preview` shows the portal stream in a local window; virtual screen works on GNOME and KDE |
 | M2 | Miracast | Mirrors to the Samsung TV over Wi-Fi Direct from skyfire's wireless card, on wpa_supplicant and iwd |
-| M3 | Chromecast, simple | Desktop + audio plays on a Chromecast via Default Media Receiver (needs a test device) |
+| M3 | Chromecast, simple | Desktop + audio plays on a Chromecast via Default Media Receiver (Chromecast moved to the Samsung TV's HDMI for testing, or checked remotely) |
 | M4 | GUI + present mode | Tray + window, one list of all receivers, one-click present |
 | M5 | Packaging | Snap, .deb, .rpm, built by CI (Sundial pattern) |
 | M6 | MICE | Works against a MICE sink (Windows 11 "Wireless Display" receiver, or a test receiver) |
@@ -96,8 +96,10 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
   Also a KDE session (VM or second machine) for desktop neutrality.
 - **Receivers:** Samsung TV just outside the door of the room skyfire is in, visible from skyfire: the main test target
   (Miracast/Smart View; AirPlay 2 on 2018+ models). The house also has Samsung TVs from 2015
-  (UN40JU6100, Miracast only), 2020 and 2021. No Chromecast: borrow or emulate one for M3 (e.g. a
-  Google TV device, or a Cast receiver emulator), or defer it.
+  (UN40JU6100, Miracast only), 2020 and 2021. A Chromecast exists, on a TV far from skyfire
+  (stairs). For M3, plug it into the Samsung TV near skyfire for the visual checks; for routine
+  runs, verify without looking: the Cast receiver reports app and media status (PLAYING, position
+  advancing), and Home Assistant's Cast entity shows the same.
   Windows 11 PC as a MICE receiver if available.
 - **Builds/tests** run in the `dev` LXD container via `devbox` (GStreamer and PipeWire `-dev`
   packages installed there). Casting tests run on the real desktop session.
@@ -124,6 +126,6 @@ tooltips: "Start casting" / "Stop casting").
 
 ## Open questions
 
-- Chromecast testing: no device in the house yet (2026-12-11). Buy, borrow or emulate before M3.
+- Chromecast testing: move the Chromecast to the Samsung TV near skyfire for M3, or keep it where it is and rely on status checks?
 - Snap: strict with `network-manager`, or classic like Sundial?
 - Tagline / icon.
