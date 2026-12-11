@@ -5,7 +5,7 @@ kz6fittycent/quantis. Plan and milestones: `docs/KICKOFF.md`.
 
 ## Status
 
-- 2026-12-11: repo created; kickoff doc only. Next: M0 scaffold (Cargo workspace, CI), then M2 Miracast to the Samsung TV outside the office (no Chromecast in the house).
+- 2026-12-11: repo created; kickoff doc only. Next: M0 scaffold (Cargo workspace, CI), then M2 Miracast to the Samsung TV visible from skyfire (no Chromecast in the house).
 
 ## Rules
 

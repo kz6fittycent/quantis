@@ -94,7 +94,7 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 
 - **Hosts:** skyfire (Ubuntu, GNOME/Wayland, NVIDIA → NVENC, has a wireless card for Wi-Fi Direct).
   Also a KDE session (VM or second machine) for desktop neutrality.
-- **Receivers:** Samsung TV just outside the office, visible from skyfire: the main test target
+- **Receivers:** Samsung TV just outside the door of the room skyfire is in, visible from skyfire: the main test target
   (Miracast/Smart View; AirPlay 2 on 2018+ models). The house also has Samsung TVs from 2015
   (UN40JU6100, Miracast only), 2020 and 2021. No Chromecast: borrow or emulate one for M3 (e.g. a
   Google TV device, or a Cast receiver emulator), or defer it.
