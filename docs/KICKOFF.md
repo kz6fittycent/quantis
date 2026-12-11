@@ -28,8 +28,9 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 - Mirror a monitor, or cast a **virtual second screen** (slides on the TV, notes on the laptop).
 - Audio along with video.
 - Receivers, in priority order:
-  1. **Chromecast** / Google Cast devices (LAN).
-  2. **Miracast** over Wi-Fi Direct (most TVs, incl. Samsung Smart View).
+  1. **Miracast** over Wi-Fi Direct (most TVs, incl. Samsung Smart View). First, because the
+     test receiver is a Samsung TV in view of skyfire.
+  2. **Chromecast** / Google Cast devices (LAN). No test device yet.
   3. **MICE** (Miracast over Infrastructure, TCP 7250): Windows-style meeting-room displays.
   4. **AirPlay 2** screen mirroring (research spike first, see Risks).
   5. **DLNA/UPnP** renderers (URL playback, high latency, last).
@@ -80,8 +81,8 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 |---|-----------|-----------|
 | M0 | Scaffold | Cargo workspace, CI (build, clippy, tests, Grype), README, GPL-3.0 |
 | M1 | Capture | `quantis preview` shows the portal stream in a local window; virtual screen works on GNOME and KDE |
-| M2 | Chromecast, simple | Desktop + audio plays on a Chromecast via Default Media Receiver |
-| M3 | Miracast | Mirrors to the Samsung TV over Wi-Fi Direct from skyfire's wireless card, on wpa_supplicant and iwd |
+| M2 | Miracast | Mirrors to the Samsung TV over Wi-Fi Direct from skyfire's wireless card, on wpa_supplicant and iwd |
+| M3 | Chromecast, simple | Desktop + audio plays on a Chromecast via Default Media Receiver (needs a test device) |
 | M4 | GUI + present mode | Tray + window, one list of all receivers, one-click present |
 | M5 | Packaging | Snap, .deb, .rpm, built by CI (Sundial pattern) |
 | M6 | MICE | Works against a MICE sink (Windows 11 "Wireless Display" receiver, or a test receiver) |
@@ -93,7 +94,10 @@ Quantis aims to be the reliable, desktop-neutral option, with one discovery list
 
 - **Hosts:** skyfire (Ubuntu, GNOME/Wayland, NVIDIA → NVENC, has a wireless card for Wi-Fi Direct).
   Also a KDE session (VM or second machine) for desktop neutrality.
-- **Receivers:** Samsung TV (Miracast/Smart View, AirPlay 2). Chromecast: to confirm which device.
+- **Receivers:** Samsung TV just outside the office, visible from skyfire: the main test target
+  (Miracast/Smart View; AirPlay 2 on 2018+ models). The house also has Samsung TVs from 2015
+  (UN40JU6100, Miracast only), 2020 and 2021. No Chromecast: borrow or emulate one for M3 (e.g. a
+  Google TV device, or a Cast receiver emulator), or defer it.
   Windows 11 PC as a MICE receiver if available.
 - **Builds/tests** run in the `dev` LXD container via `devbox` (GStreamer and PipeWire `-dev`
   packages installed there). Casting tests run on the real desktop session.
@@ -120,7 +124,6 @@ tooltips: "Start casting" / "Stop casting").
 
 ## Open questions
 
-- Which Chromecast device is available for testing (Chromecast with Google TV, Google TV Streamer,
-  a TV with Cast built in)?
+- Chromecast testing: no device in the house yet (2026-12-11). Buy, borrow or emulate before M3.
 - Snap: strict with `network-manager`, or classic like Sundial?
 - Tagline / icon.
