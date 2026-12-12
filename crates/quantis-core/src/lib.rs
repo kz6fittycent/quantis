@@ -6,7 +6,9 @@
 
 pub mod capture;
 pub mod doctor;
+pub mod p2p;
 pub mod preview;
+pub mod stream;
 
 /// Errors from Quantis core.
 #[derive(Debug, thiserror::Error)]
@@ -25,4 +27,8 @@ pub enum Error {
     Unsupported(&'static str),
     #[error("pipeline failed: {0}")]
     Pipeline(String),
+    #[error("NetworkManager: {0}")]
+    Dbus(#[from] zbus::Error),
+    #[error("Wi-Fi Direct: {0}")]
+    P2p(String),
 }

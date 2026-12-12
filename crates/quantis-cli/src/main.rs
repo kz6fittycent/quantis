@@ -6,6 +6,8 @@ use gstreamer::prelude::*;
 use quantis_core::capture::{self, Capture, Source};
 use quantis_core::{doctor, preview};
 
+mod cast;
+
 #[derive(Parser)]
 #[command(
     name = "quantis",
@@ -37,6 +39,32 @@ enum Command {
         #[arg(long)]
         forget: bool,
     },
+    /// List Miracast receivers nearby (Wi-Fi Direct).
+    List {
+        /// How long to scan, in seconds.
+        #[arg(long, default_value_t = 10)]
+        seconds: u32,
+    },
+    /// Cast to a receiver: part of its name (as `quantis list` shows) or its
+    /// MAC address.
+    Cast {
+        receiver: String,
+        /// Cast a new virtual monitor instead of picking a screen or window.
+        #[arg(long = "virtual")]
+        virtual_monitor: bool,
+        /// Size of the virtual monitor.
+        #[arg(long, default_value = "1920x1080", requires = "virtual_monitor")]
+        size: capture::Size,
+        /// Highest video height to send (1080, 720 or 480).
+        #[arg(long, default_value_t = 1080)]
+        max_height: u32,
+        /// Do not send audio.
+        #[arg(long)]
+        no_audio: bool,
+        /// Ask again what to share, instead of reusing the last choice.
+        #[arg(long)]
+        forget: bool,
+    },
 }
 
 #[tokio::main]
@@ -55,7 +83,43 @@ async fn main() -> Result<()> {
             };
             run_preview(source, forget).await
         }
+        Command::List { seconds } => cast::list(seconds).await,
+        Command::Cast {
+            receiver,
+            virtual_monitor,
+            size,
+            max_height,
+            no_audio,
+            forget,
+        } => {
+            let source = if virtual_monitor {
+                Source::Virtual(size)
+            } else {
+                Source::Screen
+            };
+            cast::cast(&receiver, source, forget, max_height, !no_audio).await
+        }
     }
+}
+
+/// Starts a capture, reusing and saving the portal's restore token.
+pub(crate) async fn start_capture(source: Source, forget: bool) -> Result<Capture> {
+    let state = capture::state_dir();
+    if forget && let Some(dir) = &state {
+        capture::forget_token(dir, source).context("could not delete the saved screen choice")?;
+    }
+    let token = state
+        .as_deref()
+        .and_then(|d| capture::load_token(d, source));
+    let cap = Capture::start(source, token.as_deref())
+        .await
+        .context("screen capture did not start")?;
+    if let (Some(dir), Some(t)) = (&state, cap.restore_token())
+        && let Err(e) = capture::save_token(dir, source, t)
+    {
+        eprintln!("warning: could not save the screen choice: {e}");
+    }
+    Ok(cap)
 }
 
 async fn run_doctor(skip_portal: bool) -> Result<()> {
@@ -114,22 +178,7 @@ async fn run_doctor(skip_portal: bool) -> Result<()> {
 
 async fn run_preview(source: Source, forget: bool) -> Result<()> {
     gstreamer::init()?;
-    let state = capture::state_dir();
-    if forget && let Some(dir) = &state {
-        capture::forget_token(dir, source).context("could not delete the saved screen choice")?;
-    }
-    let token = state
-        .as_deref()
-        .and_then(|d| capture::load_token(d, source));
-
-    let cap = Capture::start(source, token.as_deref())
-        .await
-        .context("screen capture did not start")?;
-    if let (Some(dir), Some(t)) = (&state, cap.restore_token())
-        && let Err(e) = capture::save_token(dir, source, t)
-    {
-        eprintln!("warning: could not save the screen choice: {e}");
-    }
+    let cap = start_capture(source, forget).await?;
     match cap.size() {
         Some((w, h)) => println!(
             "capturing {} ({w}x{h}), PipeWire node {}",

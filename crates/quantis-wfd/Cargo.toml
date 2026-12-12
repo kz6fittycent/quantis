@@ -1,0 +1,12 @@
+[package]
+name = "quantis-wfd"
+description = "Wi-Fi Display (Miracast) source: RTSP control session for Quantis"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["net", "io-util", "time", "sync", "macros", "rt"] }
