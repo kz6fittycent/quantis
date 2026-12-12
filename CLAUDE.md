@@ -3,6 +3,17 @@
 Rust Linux screen caster (Chromecast, Miracast, MICE, later AirPlay/DLNA). Public on GitHub:
 kz6fittycent/quantis. Plan and milestones: `docs/KICKOFF.md`.
 
+## WHERE WE STOPPED (2026-12-11, user: "we'll pick this up again")
+
+- Done: M0 scaffold, M1 capture (GNOME), M2 Miracast to the Samsung Q70AA (works, user-tested).
+- Next, user to choose: M4 GUI + tray + present mode ("Entangle" button) [my recommendation],
+  M3 Chromecast (Chromecast is on a far TV; move it to the near Samsung for visual checks), or lag tuning.
+- Loose ends: skyfire Wi-Fi radio is ON and kilo7 autoconnect OFF for testing (undo in
+  ~/memory/2026-12-11.md when Quantis testing wraps up); KDE test of M1; snap `network-manager`
+  plug vs host NetworkManager (M5); LPCM-only sinks get no audio yet.
+- Run a cast: `devbox cargo build`, then on the HOST `./target/debug/quantis cast q70`
+  (TV in Screen Mirroring mode; `--forget` to re-pick the window, `--virtual` for a second screen).
+
 ## Status
 
 - 2026-12-11: M0 done (workspace, `quantis doctor` [GStreamer + portal; `--skip-portal` in CI], CI + Grype).
