@@ -5,7 +5,10 @@ kz6fittycent/quantis. Plan and milestones: `docs/KICKOFF.md`.
 
 ## Status
 
-- 2026-12-11: M0 done: workspace (quantis-core, quantis-cli → `quantis` binary), `quantis doctor` checks GStreamer elements + session, CI (fmt, clippy, test, doctor) + Grype. Next: M1 capture (`quantis preview` via ashpd + pipewiresrc), then M2 Miracast to the Samsung TV visible from skyfire. Chromecast exists but is on a far TV; see KICKOFF test plan.
+- 2026-12-11: M0 done (workspace, `quantis doctor` [GStreamer + portal; `--skip-portal` in CI], CI + Grype).
+- 2026-12-11: M1 on GNOME: `quantis preview` (mirror) tested OK on skyfire; `--virtual` (default `--size 1920x1080`) creates Meta-0 at x=1920 and removes it on close. GOTCHA: without a size capsfilter GNOME makes the virtual monitor 1x1 (black preview). Still open for M1: user confirm a dragged window shows in the virtual preview; KDE test (VM). autovideosink picks xvimagesink (XWayland) on GNOME: fine for preview.
+- Testing: build in devbox, RUN ON THE HOST (`./target/debug/quantis ...`): the container has its own session bus, so the portal is unreachable there. Host and dev are both Ubuntu 26.04, same GStreamer 1.28.2.
+- Next: finish M1, then M2 Miracast to the Samsung TV visible from skyfire. Chromecast exists but is on a far TV; see KICKOFF test plan.
 
 ## Rules
 
