@@ -15,8 +15,9 @@ use crate::Error;
 /// What to capture.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Source {
-    /// Mirror an existing monitor (the portal asks which one).
-    Monitor,
+    /// A screen or a single window: the portal's picker offers both, like
+    /// screen sharing in a video call.
+    Screen,
     /// A new virtual monitor that exists only for the cast, e.g. slides on the
     /// TV while the laptop screen shows notes. The compositor gives it the
     /// size the stream asks for; without one, GNOME makes it 1x1.
@@ -65,7 +66,7 @@ impl std::fmt::Display for Size {
 impl Source {
     fn portal_type(self) -> SourceType {
         match self {
-            Source::Monitor => SourceType::MONITOR,
+            Source::Screen => SourceType::MONITOR | SourceType::WINDOW,
             Source::Virtual(_) => SourceType::VIRTUAL,
         }
     }
@@ -73,7 +74,7 @@ impl Source {
     /// Short name used in file names and messages.
     pub fn name(self) -> &'static str {
         match self {
-            Source::Monitor => "monitor",
+            Source::Screen => "screen",
             Source::Virtual(_) => "virtual",
         }
     }
@@ -130,9 +131,15 @@ impl Capture {
     pub async fn start(source: Source, restore_token: Option<&str>) -> Result<Self, Error> {
         let proxy = Screencast::new().await?;
         let available = proxy.available_source_types().await?;
-        if !available.contains(source.portal_type()) {
+        // Offer what the portal has of what we want; screens are the minimum.
+        let wanted = source.portal_type() & available;
+        let needed = match source {
+            Source::Screen => SourceType::MONITOR,
+            Source::Virtual(_) => SourceType::VIRTUAL,
+        };
+        if !wanted.contains(needed) {
             return Err(Error::Unsupported(match source {
-                Source::Monitor => "this desktop's portal cannot share monitors",
+                Source::Screen => "this desktop's portal cannot share screens",
                 Source::Virtual(_) => "this desktop's portal cannot create virtual monitors",
             }));
         }
@@ -142,7 +149,7 @@ impl Capture {
                 &session,
                 SelectSourcesOptions::default()
                     .set_cursor_mode(CursorMode::EMBEDDED)
-                    .set_sources(source.portal_type())
+                    .set_sources(wanted)
                     .set_multiple(false)
                     .set_restore_token(restore_token)
                     .set_persist_mode(PersistMode::ExplicitlyRevoked),
@@ -191,7 +198,7 @@ impl Capture {
         let bin = gstreamer::Bin::with_name("quantis-capture");
         bin.add(&src)?;
         let last = match self.source {
-            Source::Monitor => src,
+            Source::Screen => src,
             Source::Virtual(size) => {
                 let filter = gstreamer::ElementFactory::make("capsfilter")
                     .property("caps", virtual_caps(size))
@@ -218,6 +225,15 @@ impl Capture {
             .property("keepalive-time", 1000i32)
             .property("do-timestamp", true)
             .build()?)
+    }
+
+    /// Resolves when the desktop ends the session, e.g. "Stop sharing" in
+    /// GNOME's top bar. The stream just stops then, so watch for this.
+    pub async fn closed(&self) -> Result<(), Error> {
+        use futures_util::StreamExt;
+        let mut closed = self.session.receive_closed().await?;
+        closed.next().await;
+        Ok(())
     }
 
     /// Ends the portal session (removes the virtual monitor, if any).
@@ -326,21 +342,18 @@ mod tests {
     #[test]
     fn token_round_trip_per_source() {
         let dir = std::env::temp_dir().join(format!("quantis-test-{}", std::process::id()));
-        assert_eq!(load_token(&dir, Source::Monitor), None);
-        save_token(&dir, Source::Monitor, "abc-123").unwrap();
-        assert_eq!(
-            load_token(&dir, Source::Monitor).as_deref(),
-            Some("abc-123")
-        );
+        assert_eq!(load_token(&dir, Source::Screen), None);
+        save_token(&dir, Source::Screen, "abc-123").unwrap();
+        assert_eq!(load_token(&dir, Source::Screen).as_deref(), Some("abc-123"));
         assert_eq!(load_token(&dir, Source::Virtual(Size::FULL_HD)), None);
-        let mode = std::fs::metadata(token_file(&dir, Source::Monitor))
+        let mode = std::fs::metadata(token_file(&dir, Source::Screen))
             .unwrap()
             .permissions();
         use std::os::unix::fs::PermissionsExt;
         assert_eq!(mode.mode() & 0o777, 0o600);
-        forget_token(&dir, Source::Monitor).unwrap();
-        forget_token(&dir, Source::Monitor).unwrap(); // missing file is fine
-        assert_eq!(load_token(&dir, Source::Monitor), None);
+        forget_token(&dir, Source::Screen).unwrap();
+        forget_token(&dir, Source::Screen).unwrap(); // missing file is fine
+        assert_eq!(load_token(&dir, Source::Screen), None);
         std::fs::remove_dir_all(&dir).unwrap();
     }
 }

@@ -27,13 +27,13 @@ enum Command {
     },
     /// Show the screen capture in a local window, to check capture works.
     Preview {
-        /// Capture a new virtual monitor instead of mirroring a screen.
+        /// Capture a new virtual monitor instead of picking a screen or window.
         #[arg(long = "virtual")]
         virtual_monitor: bool,
         /// Size of the virtual monitor.
         #[arg(long, default_value = "1920x1080", requires = "virtual_monitor")]
         size: capture::Size,
-        /// Ask again which screen to share, instead of reusing the last choice.
+        /// Ask again what to share, instead of reusing the last choice.
         #[arg(long)]
         forget: bool,
     },
@@ -51,7 +51,7 @@ async fn main() -> Result<()> {
             let source = if virtual_monitor {
                 Source::Virtual(size)
             } else {
-                Source::Monitor
+                Source::Screen
             };
             run_preview(source, forget).await
         }
@@ -150,17 +150,43 @@ async fn run_preview(source: Source, forget: bool) -> Result<()> {
         tokio::task::spawn_blocking(move || preview::run(&pipeline))
     };
     let mut runner = std::pin::pin!(runner);
+    let mut closed_by_desktop = false;
     let end = tokio::select! {
         r = &mut runner => r?,
         _ = tokio::signal::ctrl_c() => {
             pipeline.send_event(gstreamer::event::Eos::new());
+            finish(&pipeline, runner).await?
+        }
+        _ = cap.closed() => {
+            closed_by_desktop = true;
+            preview::request_stop(&pipeline);
             runner.await?
         }
     };
-    cap.stop().await.ok();
+    if !closed_by_desktop {
+        cap.stop().await.ok();
+    }
     match end? {
+        _ if closed_by_desktop => println!("sharing was stopped from the desktop"),
         preview::End::Eos | preview::End::WindowClosed => println!("stopped"),
         preview::End::SourceGone => println!("sharing was stopped from the desktop"),
     }
     Ok(())
+}
+
+/// Waits for a pipeline sent EOS to end; forces it after 3 s, since a live
+/// source that stopped producing never passes EOS on.
+async fn finish(
+    pipeline: &gstreamer::Pipeline,
+    mut runner: std::pin::Pin<
+        &mut tokio::task::JoinHandle<Result<preview::End, quantis_core::Error>>,
+    >,
+) -> Result<Result<preview::End, quantis_core::Error>> {
+    match tokio::time::timeout(std::time::Duration::from_secs(3), &mut runner).await {
+        Ok(r) => Ok(r?),
+        Err(_) => {
+            preview::request_stop(pipeline);
+            Ok(runner.await?)
+        }
+    }
 }

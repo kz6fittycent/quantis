@@ -10,13 +10,36 @@ use crate::Error;
 pub fn pipeline(source: gst::Element) -> Result<gst::Pipeline, Error> {
     let queue = gst::ElementFactory::make("queue").build()?;
     let convert = gst::ElementFactory::make("videoconvert").build()?;
-    let sink = gst::ElementFactory::make("autovideosink")
-        .property("sync", false)
-        .build()?;
+    let sink = gst::ElementFactory::make(sink_name(
+        std::env::var_os("WAYLAND_DISPLAY").is_some(),
+        |n| gst::ElementFactory::find(n).is_some(),
+    ))
+    .property("sync", false)
+    .build()?;
     let pipeline = gst::Pipeline::with_name("quantis-preview");
     pipeline.add_many([&source, &queue, &convert, &sink])?;
     gst::Element::link_many([&source, &queue, &convert, &sink])?;
     Ok(pipeline)
+}
+
+/// On Wayland, prefer `glimagesink`: a native Wayland window drawn by the GPU.
+/// `autovideosink` picks `xvimagesink` there, an X11 window through XWayland.
+fn sink_name(wayland: bool, has: impl Fn(&str) -> bool) -> &'static str {
+    if wayland && has("glimagesink") {
+        "glimagesink"
+    } else {
+        "autovideosink"
+    }
+}
+
+/// Name of the bus message that [`request_stop`] posts.
+const STOP: &str = "quantis-stop";
+
+/// Ends [`run`] at once, without waiting for end-of-stream. Use when the
+/// source is gone and EOS may never get through.
+pub fn request_stop(pipeline: &gst::Pipeline) {
+    let msg = gst::message::Application::new(gst::Structure::new_empty(STOP));
+    let _ = pipeline.post_message(msg);
 }
 
 /// How a pipeline run ended.
@@ -40,6 +63,9 @@ pub fn run(pipeline: &gst::Pipeline) -> Result<End, Error> {
         };
         match msg.view() {
             gst::MessageView::Eos(..) => break Ok(End::Eos),
+            gst::MessageView::Application(a) if a.structure().is_some_and(|s| s.name() == STOP) => {
+                break Ok(End::Eos);
+            }
             gst::MessageView::Error(err) => {
                 let from = msg.src().map(|s| s.name().to_string()).unwrap_or_default();
                 break classify_error(&from, &err.error().to_string(), err.debug().as_deref());
@@ -71,6 +97,31 @@ fn classify_error(from: &str, message: &str, debug: Option<&str>) -> Result<End,
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn prefers_gl_sink_on_wayland() {
+        assert_eq!(sink_name(true, |_| true), "glimagesink");
+        assert_eq!(sink_name(true, |_| false), "autovideosink");
+        assert_eq!(sink_name(false, |_| true), "autovideosink");
+    }
+
+    #[test]
+    fn request_stop_ends_run() {
+        gst::init().unwrap();
+        let src = gst::ElementFactory::make("videotestsrc")
+            .property("is-live", true)
+            .build()
+            .unwrap();
+        let p = gst::Pipeline::new();
+        let sink = gst::ElementFactory::make("fakesink").build().unwrap();
+        p.add_many([&src, &sink]).unwrap();
+        src.link(&sink).unwrap();
+        let p2 = p.clone();
+        let t = std::thread::spawn(move || run(&p2));
+        std::thread::sleep(std::time::Duration::from_millis(200));
+        request_stop(&p);
+        assert_eq!(t.join().unwrap().unwrap(), End::Eos);
+    }
 
     #[test]
     fn window_close_is_a_normal_end() {

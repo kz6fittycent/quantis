@@ -591,6 +591,7 @@ name = "quantis-core"
 version = "0.0.1"
 dependencies = [
  "ashpd",
+ "futures-util",
  "gstreamer",
  "thiserror",
 ]

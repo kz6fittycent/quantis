@@ -16,4 +16,4 @@ anyhow = "1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
 gstreamer = "0.25.4"
 quantis-core = { path = "../quantis-core" }
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "signal"] }
+tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros", "signal", "time"] }
