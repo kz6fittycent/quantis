@@ -20,7 +20,11 @@ struct Cli {
 #[derive(Subcommand)]
 enum Command {
     /// Check that this system has what Quantis needs.
-    Doctor,
+    Doctor {
+        /// Skip the screen-cast portal check (for headless CI).
+        #[arg(long)]
+        skip_portal: bool,
+    },
     /// Show the screen capture in a local window, to check capture works.
     Preview {
         /// Capture a new virtual monitor instead of mirroring a screen.
@@ -38,7 +42,7 @@ enum Command {
 #[tokio::main]
 async fn main() -> Result<()> {
     match Cli::parse().command {
-        Command::Doctor => run_doctor().await,
+        Command::Doctor { skip_portal } => run_doctor(skip_portal).await,
         Command::Preview {
             virtual_monitor,
             size,
@@ -54,7 +58,7 @@ async fn main() -> Result<()> {
     }
 }
 
-async fn run_doctor() -> Result<()> {
+async fn run_doctor(skip_portal: bool) -> Result<()> {
     let session = doctor::Session::from_env();
     println!(
         "session: {} on {}",
@@ -66,8 +70,15 @@ async fn run_doctor() -> Result<()> {
     }
 
     let mut ok = true;
-    match capture::portal_info().await {
-        Ok(p) => {
+    let portal = if skip_portal {
+        println!("skipped screen-cast portal check");
+        None
+    } else {
+        Some(capture::portal_info().await)
+    };
+    match portal {
+        None => {}
+        Some(Ok(p)) => {
             let yes = |b| if b { "yes" } else { "no" };
             println!(
                 "ok      screen-cast portal v{}: monitors {}, windows {}, virtual monitors {}",
@@ -81,7 +92,7 @@ async fn run_doctor() -> Result<()> {
                 println!("MISSING the portal cannot share monitors");
             }
         }
-        Err(e) => {
+        Some(Err(e)) => {
             ok = false;
             println!("MISSING screen-cast portal: {e}");
             println!("        install xdg-desktop-portal and the backend for your desktop");
